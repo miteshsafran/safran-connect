@@ -47,21 +47,7 @@ export function ChatMessageCard({ message, theme }: ChatMessageCardProps) {
             </span>
           </div>
         ) : (
-          <>
-            {message.suggestedQuestion ? (
-              <div className={`mb-3 rounded-xl border px-3.5 py-3 ${
-                isDark ? 'border-[#1d5269] bg-[#0b2a3b]' : 'border-[#cceaf0] bg-[#f0fbfd]'
-              }`}>
-                <p className={`text-xs font-bold uppercase tracking-wide ${isDark ? 'text-[#68d7e5]' : 'text-[#087e9d]'}`}>
-                  Suggested question
-                </p>
-                <p className={`mt-1 break-words text-sm leading-6 ${isDark ? 'text-[#c7e4ec]' : 'text-[#31576a]'}`}>
-                  {message.suggestedQuestion}
-                </p>
-              </div>
-            ) : null}
-            <p className={`break-words text-sm leading-7 sm:text-base sm:leading-7 ${isDark ? 'text-[#d1e0e9]' : 'text-[#334e62]'}`}>{message.content}</p>
-          </>
+          <p className={`whitespace-pre-line break-words text-sm leading-7 sm:text-base sm:leading-7 ${isDark ? 'text-[#d1e0e9]' : 'text-[#334e62]'}`}>{message.content}</p>
         )}
       </div>
     </article>

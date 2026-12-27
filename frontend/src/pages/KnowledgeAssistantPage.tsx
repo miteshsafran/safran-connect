@@ -55,7 +55,6 @@ function isChatMessage(value: unknown): value is ChatMessage {
     typeof message.id === 'string'
     && (message.role === 'user' || message.role === 'assistant')
     && typeof message.content === 'string'
-    && (message.suggestedQuestion === undefined || typeof message.suggestedQuestion === 'string')
   )
 }
 
@@ -280,19 +279,6 @@ export function KnowledgeAssistantPage() {
     )
   }
 
-  const setSuggestedQuestion = (assistantId: string, suggestedQuestion: string) => {
-    setMessages((previousMessages) =>
-      previousMessages.map((message) =>
-        message.id === assistantId
-          ? {
-              ...message,
-              suggestedQuestion,
-            }
-          : message,
-      ),
-    )
-  }
-
   const streamAssistantMessage = (
     assistantId: string,
     answer: string,
@@ -444,10 +430,6 @@ export function KnowledgeAssistantPage() {
         question: payloadQuestion,
         history,
       }, requestController.signal)
-
-      if (response.suggested_question) {
-        setSuggestedQuestion(assistantId, response.suggested_question)
-      }
 
       await streamAssistantMessage(assistantId, response.answer)
     } catch (error) {

@@ -82,10 +82,17 @@ Run application in localhost
 
 6. Open Terminal 3.
 7. open backend
-    7.1 run python -m venv venv
-    7.2 venv\Scripts\activate 
-8. python -m pip install -r requirements.txt
-9. uvicorn app.main:app --reload
+    7.1 Create the virtual environment: py -m venv venv
+    7.2 Activate it in PowerShell: .\venv\Scripts\Activate.ps1
+    7.3 If PowerShell blocks activation, allow it for this terminal only:
+        Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+        .\venv\Scripts\Activate.ps1
+8. Install backend dependencies: python -m pip install -r requirements.txt
+9. Start the backend: python -m uvicorn app.main:app --reload
+
+If `python` reports "Python was not found" before activating the virtual environment,
+use the Windows Python launcher (`py`) to create the environment as shown above.
+The activated environment provides the `python` command for the remaining steps.
 
 if certificate issue
 Install/update certifi in your active virtual environment
@@ -112,3 +119,16 @@ docker run -d \
   Rename Model => run into app/ollama-models
   ollama create company-gemma -f GemmaModelfile
   ollama create company-embedding -f EmbeddingModelfile
+
+
+
+What types of leave does the policy cover?
+What is the leave entitlement, and what period does it apply to?
+Who is eligible for each type of leave?
+Does the policy explain how to request or get approval for leave?
+How much notice should an employee give?
+What happens to unused leave at the end of the year?
+Does the policy mention a maximum leave balance?
+Are any supporting documents required?
+“Does that rule apply to all employees?” Ask this after a policy answer to demonstrate a follow-up.
+“What is the company password reset process?” Use this as an out-of-scope question to see whether the assistant avoids making up an answer.

@@ -23,7 +23,6 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     answer: str
-    suggested_question: Optional[str] = None
 
 
 class UploadedDocumentResponse(BaseModel):

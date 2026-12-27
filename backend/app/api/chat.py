@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException
 
 from app.models.schemas import ChatRequest, ChatResponse
 from app.rag.retriever import retrieve
-from app.rag.generator import correct_question, generate_answer
+from app.rag.generator import generate_answer
 
 
 router = APIRouter(
@@ -42,15 +42,7 @@ def chat(request: ChatRequest):
     )
     attachment_context = f"{attachment_separator}{attachment_names}"
 
-    correction_start = time.perf_counter()
-    suggested_question = correct_question(
-        question=question_text,
-        history=conversation_history,
-    )
-    correction_time = time.perf_counter() - correction_start
-    resolved_question = (
-        f"{suggested_question or question_text}{attachment_context}"
-    )
+    resolved_question = f"{question_text}{attachment_context}"
 
     # -----------------------------
     # Retrieval
@@ -81,7 +73,6 @@ def chat(request: ChatRequest):
                 "I could not find relevant information "
                 "in the company documents."
             ),
-            suggested_question=suggested_question,
         )
 
     # -----------------------------
@@ -104,7 +95,6 @@ def chat(request: ChatRequest):
     print("=" * 50)
     print("CHAT PERFORMANCE")
     print("=" * 50)
-    print(f"Question check: {correction_time:.2f}s")
     print(f"Retrieval:   {retrieval_time:.2f}s")
     print(f"Generation:  {generation_time:.2f}s")
     print(f"Total:       {total_time:.2f}s")
@@ -112,5 +102,4 @@ def chat(request: ChatRequest):
 
     return ChatResponse(
         answer=answer,
-        suggested_question=suggested_question,
     )

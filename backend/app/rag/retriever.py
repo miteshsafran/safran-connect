@@ -67,10 +67,11 @@ def retrieve(
     start = time.perf_counter()
 
     top_k = 3
+    rerank_candidates = relevant_results[:6]
     reranked_results = reranker.rerank(
         question=question,
-        results=relevant_results,
-        top_k=len(relevant_results),
+        results=rerank_candidates,
+        top_k=len(rerank_candidates),
     )
 
     top_results = reranked_results[:top_k]

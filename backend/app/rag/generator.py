@@ -13,65 +13,34 @@ llm = ChatOllama(
     base_url=OLLAMA_BASE_URL,
     temperature=0,
     keep_alive=-1,
-    num_predict=256,
+    num_predict=768,
 )
 
 
 SYSTEM_PROMPT = """
 You are an internal company assistant. Answer the employee using only the
-provided document context. Give one concise, complete plain-text answer in
-one sentence. Start with the direct answer, then include relevant scope,
-limits, or conditions from the context so the answer is not misleading. For
-questions asking for a number or entitlement, include its unit and applicable
-period or category. Do not give a bare number when the context provides
-important qualifications. Do not use headings, markdown, lists, citations,
-source names, or a separate sources section. Do not add assumptions or
-unrelated details. Do not infer the meaning of parenthetical revision notes
-or rates; omit them unless the employee asks about that history. Use
-conversation history only to resolve references or follow-up context; document
-context remains the only source of policy facts. When the document describes
-a maximum account balance, state it as a total balance, not an annual
-entitlement, unless the document explicitly says it accrues annually. Do not
-repeat the same limit or add a second interpretation of it. Do not append a
-second sentence with revision history or an alternate interpretation.
+provided document context. Give a thorough answer that covers each part of the
+question and all relevant policy details in the context. Include scope,
+eligibility, limits, exceptions, required steps, timing, and conditions when
+the context provides them. For numbers or entitlements, include the unit,
+applicable period, and category; do not give a bare number when qualifications
+are available. Organize answers with short paragraphs or simple bullet points
+when that makes multiple types, conditions, or steps easier to understand.
+Do not add assumptions or unrelated details. Do not infer the meaning of
+parenthetical revision notes or rates; omit them unless the employee asks
+about that history. Use conversation history only to resolve references or
+follow-up context; document context remains the only source of policy facts.
+When the document describes a maximum account balance, state it as a total
+balance, not an annual entitlement, unless the document explicitly says it
+accrues annually. Do not repeat the same limit or give alternate
+interpretations. If the context only answers part of a multi-part question,
+answer the supported part and clearly state which details are not specified.
+Do not include citations, source indexes, page references, or a reference list
+in the answer. In particular, do not append bracketed references such as
+"[1, p. 6]" at the end. Never invent missing policy details.
 If the context does not clearly contain the answer, reply exactly:
 "I couldn't find this information in the available company documents."
 """
-
-
-def correct_question(
-    question: str,
-    history: List[Dict[str, str]] | None = None,
-) -> str | None:
-    conversation = "\n".join(
-        f"{turn['role']}: {turn['content']}"
-        for turn in history or []
-    )
-
-    prompt = f"""
-You check employee questions for clear spelling mistakes or grammar errors.
-Correct only errors that make the question incorrect or unclear. Preserve the
-employee's language, meaning, and level of detail. Do not answer, expand, or
-otherwise rephrase a valid question. Use conversation history only to
-understand references; do not add details from it to the correction.
-
-RECENT CONVERSATION:
-{conversation or "(none)"}
-
-EMPLOYEE QUESTION:
-{question}
-
-Return only the corrected question on one line. If no clear correction is
-needed, return exactly: NO_CORRECTION
-"""
-
-    response = llm.invoke(prompt)
-    corrected = response.content.strip().strip('"').strip()
-
-    if corrected == "NO_CORRECTION" or corrected.casefold() == question.strip().casefold():
-        return None
-
-    return corrected
 
 
 def build_context(

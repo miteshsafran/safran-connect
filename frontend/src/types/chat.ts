@@ -10,7 +10,6 @@ export interface ChatTurn {
 
 export interface ChatResponse {
   answer: string
-  suggested_question?: string | null
 }
 
 export type ChatRole = 'user' | 'assistant'
@@ -19,7 +18,6 @@ export interface ChatMessage {
   id: string
   role: ChatRole
   content: string
-  suggestedQuestion?: string
 }
 
 export interface ChatConversation {
