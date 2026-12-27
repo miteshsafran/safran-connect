@@ -62,6 +62,7 @@ def create_collection(vector_size: int) -> None:
 def insert_chunks(
     chunks: List[Dict],
     vectors: List[List[float]],
+    point_ids: List[str] | None = None,
 ) -> None:
     """
     Insert document chunks and embeddings into Qdrant.
@@ -73,6 +74,11 @@ def insert_chunks(
     if len(chunks) != len(vectors):
         raise ValueError(
             "Number of chunks and vectors must match."
+        )
+
+    if point_ids is not None and len(chunks) != len(point_ids):
+        raise ValueError(
+            "Number of chunks and point IDs must match."
         )
 
     points = []
@@ -88,7 +94,7 @@ def insert_chunks(
 
         points.append(
             PointStruct(
-                id=index,
+                id=point_ids[index] if point_ids is not None else index,
                 vector=vector,
                 payload=payload,
             )

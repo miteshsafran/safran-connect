@@ -87,6 +87,18 @@ Run application in localhost
 8. python -m pip install -r requirements.txt
 9. uvicorn app.main:app --reload
 
+if certificate issue
+Install/update certifi in your active virtual environment
+python -m pip install --upgrade certifi
+python -c "import certifi; print(certifi.where())"
+$env:SSL_CERT_FILE = python -c "import certifi; print(certifi.where())"
+python -c "import httpx; print(httpx.get('https://huggingface.co').status_code)"
+
+
+python -m pip install --upgrade hf-xet
+$env:HF_HUB_DISABLE_XET = "1"
+python -c "import truststore; truststore.inject_into_ssl(); import httpx; print(httpx.get('https://huggingface.co').status_code)"
+200
 
 Using Docker run Qdrant 
 

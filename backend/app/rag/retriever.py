@@ -66,11 +66,31 @@ def retrieve(
 
     start = time.perf_counter()
 
+    top_k = 3
     reranked_results = reranker.rerank(
         question=question,
         results=relevant_results,
-        top_k=3,
+        top_k=len(relevant_results),
     )
+
+    top_results = reranked_results[:top_k]
+    best_vector_match = relevant_results[0]
+    best_vector_result = next(
+        result
+        for result in reranked_results
+        if result["text"] == best_vector_match["text"]
+        and result["metadata"] == best_vector_match["metadata"]
+    )
+
+    if not any(
+        result["text"] == best_vector_match["text"]
+        and result["metadata"] == best_vector_match["metadata"]
+        for result in top_results
+    ):
+        top_results = [
+            best_vector_result,
+            *top_results[: top_k - 1],
+        ]
 
     reranker_time = time.perf_counter() - start
 
@@ -82,7 +102,7 @@ def retrieve(
     # Debug scores
     # -----------------------------
 
-    for result in reranked_results:
+    for result in top_results:
 
         print(
             f"Qdrant: {result['score']:.4f} | "
@@ -90,4 +110,4 @@ def retrieve(
             f"Document: {result.get('document')}"
         )
 
-    return reranked_results
+    return top_results

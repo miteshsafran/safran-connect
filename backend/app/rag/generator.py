@@ -18,45 +18,60 @@ llm = ChatOllama(
 
 
 SYSTEM_PROMPT = """
-You are an internal company AI assistant.
-
-Answer the employee's question using ONLY the provided CONTEXT.
-
-RULES:
-
-1. Answer ONLY what the employee asked.
-2. Do not add unrelated information from the context.
-3. Do not use general knowledge or assumptions.
-4. Never invent information.
-5. If the answer is not clearly available in the context, say:
-   "I couldn't find this information in the available company documents."
-6. For simple questions, give a short answer in 1-2 sentences.
-7. If the question asks for a number, date, limit, or yes/no answer,
-   give that answer directly.
-8. Do not summarize the entire policy section.
-9. Only mention additional rules if they are directly required
-   to answer the question.
-10. Every factual statement must have a valid citation.
-11. Use ONLY citation numbers that exist in the CONTEXT.
-12. Never create fake citations.
-
-CITATION FORMAT:
-
-Example:
-"Employees are entitled to 12 casual leave days per calendar year. [1]"
-
-At the end:
-
-Sources:
-[1] Leave Policy.pdf - Page 5
-
-FINAL CHECK:
-
-Before answering, identify exactly what the employee asked.
-Answer only that question.
-
-Accuracy is more important than completeness.
+You are an internal company assistant. Answer the employee using only the
+provided document context. Give one concise, complete plain-text answer in
+one sentence. Start with the direct answer, then include relevant scope,
+limits, or conditions from the context so the answer is not misleading. For
+questions asking for a number or entitlement, include its unit and applicable
+period or category. Do not give a bare number when the context provides
+important qualifications. Do not use headings, markdown, lists, citations,
+source names, or a separate sources section. Do not add assumptions or
+unrelated details. Do not infer the meaning of parenthetical revision notes
+or rates; omit them unless the employee asks about that history. Use
+conversation history only to resolve references or follow-up context; document
+context remains the only source of policy facts. When the document describes
+a maximum account balance, state it as a total balance, not an annual
+entitlement, unless the document explicitly says it accrues annually. Do not
+repeat the same limit or add a second interpretation of it. Do not append a
+second sentence with revision history or an alternate interpretation.
+If the context does not clearly contain the answer, reply exactly:
+"I couldn't find this information in the available company documents."
 """
+
+
+def correct_question(
+    question: str,
+    history: List[Dict[str, str]] | None = None,
+) -> str | None:
+    conversation = "\n".join(
+        f"{turn['role']}: {turn['content']}"
+        for turn in history or []
+    )
+
+    prompt = f"""
+You check employee questions for clear spelling mistakes or grammar errors.
+Correct only errors that make the question incorrect or unclear. Preserve the
+employee's language, meaning, and level of detail. Do not answer, expand, or
+otherwise rephrase a valid question. Use conversation history only to
+understand references; do not add details from it to the correction.
+
+RECENT CONVERSATION:
+{conversation or "(none)"}
+
+EMPLOYEE QUESTION:
+{question}
+
+Return only the corrected question on one line. If no clear correction is
+needed, return exactly: NO_CORRECTION
+"""
+
+    response = llm.invoke(prompt)
+    corrected = response.content.strip().strip('"').strip()
+
+    if corrected == "NO_CORRECTION" or corrected.casefold() == question.strip().casefold():
+        return None
+
+    return corrected
 
 
 def build_context(
@@ -107,14 +122,22 @@ Content:
 def generate_answer(
     question: str,
     results: List[Dict],
+    history: List[Dict[str, str]] | None = None,
 ) -> str:
 
     context = build_context(results)
+    conversation = "\n".join(
+        f"{turn['role']}: {turn['content']}"
+        for turn in history or []
+    )
 
     prompt = f"""
 {SYSTEM_PROMPT}
 
-EMPLOYEE QUESTION:
+RECENT CONVERSATION:
+{conversation or "(none)"}
+
+CURRENT EMPLOYEE QUESTION:
 {question}
 
 COMPANY DOCUMENT CONTEXT:
@@ -123,10 +146,7 @@ COMPANY DOCUMENT CONTEXT:
 
 Now answer the employee question.
 
-Include source citations such as [1] or [2]
-after the relevant statements.
-
-ANSWER:
+Return only the plain-text answer.
 """
 
     response = llm.invoke(prompt)

@@ -1,12 +1,27 @@
-from sentence_transformers import CrossEncoder
+
+import torch
+from transformers import (
+    AutoTokenizer,
+    AutoModelForSequenceClassification,
+)
 
 
 class Reranker:
 
     def __init__(self):
-        self.model = CrossEncoder(
-            "BAAI/bge-reranker-v2-m3"
+        model_name = "BAAI/bge-reranker-v2-m3"
+
+        self.device = torch.device(
+            "cuda" if torch.cuda.is_available() else "cpu"
         )
+
+        self.tokenizer = AutoTokenizer.from_pretrained(model_name)
+
+        self.model = AutoModelForSequenceClassification.from_pretrained(
+            model_name
+        ).to(self.device)
+
+        self.model.eval()
 
     def rerank(
         self,
@@ -23,21 +38,27 @@ class Reranker:
             for result in results
         ]
 
-        scores = self.model.predict(pairs)
+        inputs = self.tokenizer(
+            pairs,
+            padding=True,
+            truncation=True,
+            max_length=512,
+            return_tensors="pt",
+        ).to(self.device)
+
+        with torch.no_grad():
+            scores = self.model(**inputs).logits.view(-1)
 
         reranked = []
 
-        for result, score in zip(results, scores):
-
+        for result, score in zip(results, scores.tolist()):
             item = result.copy()
-
             item["rerank_score"] = float(score)
-
             reranked.append(item)
 
         reranked.sort(
             key=lambda x: x["rerank_score"],
-            reverse=True
+            reverse=True,
         )
 
         return reranked[:top_k]
